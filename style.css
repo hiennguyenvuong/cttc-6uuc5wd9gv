@@ -488,3 +488,80 @@ table.cmp{width:100%;border-collapse:separate;border-spacing:0;min-width:1000px;
   .big-r small{font-size:11.5px}
 }
 .jsub{display:block;font-size:12px;color:var(--muted);margin:4px 0 0 4px}
+
+/* ---------- HỌC PHÍ CON CÁI ---------- */
+.fee-kpi{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%;text-align:left;border-radius:20px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07);padding:14px 16px}
+.fee-kpi:hover{border-color:rgba(96,165,250,.35)}
+.fee-kpi small{display:block;font-size:12px;font-weight:700;color:#c9d1e3;letter-spacing:.03em;text-transform:uppercase;margin-bottom:4px}
+.fee-kpi b{font-size:17px;white-space:nowrap}
+.fee-card .bar{margin:12px 0 14px}
+.kid-dots{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:12px;font-size:13.5px;color:var(--muted)}
+.kid-dots span{display:inline-flex;align-items:center;gap:6px}
+.kid-dots i{width:9px;height:9px;border-radius:50%;display:inline-block}
+.kid-dots b{font-size:13px}
+.bill.fee.paid{opacity:.72;border-color:rgba(52,211,153,.18)}
+.bill.fee.over{border-color:rgba(251,113,133,.4);background:linear-gradient(90deg,rgba(244,63,94,.08),rgba(15,22,48,.55))}
+.bill.fee.soon{border-color:rgba(250,204,21,.3)}
+.fee-note{font-size:13px;color:var(--muted);margin-top:6px}
+.kids{display:flex;gap:14px;overflow-x:auto;padding:4px 2px 12px;margin-bottom:8px;scroll-snap-type:x mandatory;scrollbar-width:thin}
+.kidc{flex:0 0 190px;min-height:132px;border-radius:22px;padding:14px 16px;text-align:left;position:relative;display:flex;flex-direction:column;gap:2px;scroll-snap-align:start;cursor:pointer;
+  background:linear-gradient(150deg,rgba(68,78,110,.4),rgba(22,28,52,.7));border:1px solid rgba(255,255,255,.1);box-shadow:0 10px 26px rgba(0,0,0,.3)}
+.kidc::before{content:"";position:absolute;left:0;top:18px;bottom:18px;width:3px;border-radius:3px;background:var(--kc,#60a5fa)}
+.kidc.on{border-color:rgba(96,165,250,.7);box-shadow:0 0 0 1px rgba(96,165,250,.5),0 10px 26px rgba(0,0,0,.3)}
+.kidc:focus-visible{outline:2px solid var(--blue2)}
+.kidc .kav{font-size:26px;line-height:1}
+.kidc .kn{font-weight:700;font-size:16px;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:30px}
+.kidc .ks{font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kidc .kleft{margin-top:auto;padding-top:6px;font-family:var(--mono);font-weight:700;font-size:13px}
+.kidc .kedit{position:absolute;top:10px;right:10px;width:32px;height:32px;border-radius:10px;display:grid;place-items:center;background:rgba(255,255,255,.06);border:1px solid var(--line);color:var(--muted)}
+.kidc .kedit:hover{color:#fff}
+.kidc .kedit svg{width:15px;height:15px}
+.kidc.all{flex-basis:130px}
+.kidc.all::before{display:none}
+.kidc.add{flex-basis:120px;align-items:center;justify-content:center;background:rgba(255,255,255,.03);border-style:dashed;color:var(--muted);font-weight:600}
+.kidc.add::before{display:none}
+.emos{display:flex;gap:8px;flex-wrap:wrap}
+.emos label{cursor:pointer}
+.emos input{position:absolute;opacity:0}
+.emos span{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;font-size:22px;background:rgba(255,255,255,.05);border:1px solid var(--line)}
+.emos label:has(input:checked) span{border-color:rgba(96,165,250,.8);background:rgba(59,130,246,.2)}
+form .chip.on{color:#fff}
+/* thống kê giáo dục */
+.edu-card{margin-top:26px}
+.kpis em{display:block;font-style:normal;font-size:12px;color:var(--muted);margin-top:3px}
+.edu-rows{margin-top:16px}
+.edu-row{display:grid;grid-template-columns:minmax(0,1.3fr) 1fr 1fr;gap:4px 12px;align-items:center;padding:10px 4px;border-bottom:1px solid rgba(255,255,255,.06)}
+.edu-row .en{display:flex;align-items:center;gap:8px;font-weight:700;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.edu-row .en i{width:10px;height:10px;border-radius:50%;flex:none}
+.edu-row .ev{text-align:right}
+.edu-row .ev b{font-size:14px;white-space:nowrap}
+.edu-row .ev small{display:block;font-size:11.5px;color:var(--muted)}
+.edu-row .eb{grid-column:1 / -1;height:6px;border-radius:4px;background:rgba(255,255,255,.07);overflow:hidden}
+.edu-row .eb i{display:block;height:100%;border-radius:4px}
+.edu-bars{display:flex;align-items:flex-end;gap:6px;height:130px;margin-top:18px;border-bottom:1px solid rgba(255,255,255,.08)}
+.edu-bars .m{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:6px}
+.edu-bars .stk{width:100%;max-width:30px;display:flex;flex-direction:column-reverse;border-radius:7px 7px 2px 2px;overflow:hidden;min-height:2px;background:rgba(255,255,255,.06)}
+.edu-bars .stk i{display:block;min-height:2px}
+.edu-bars span{font-size:11.5px;color:var(--muted);font-weight:600;padding-bottom:6px}
+.edu-bars .m.cur span{color:#fff}
+.cmp .eds{display:block;font-size:11px;font-weight:500;color:var(--dim);font-family:var(--sans)}
+table.cmp{min-width:1100px}
+@media (max-width:560px){
+  .fee-kpi{padding:12px;gap:6px}
+  .fee-kpi small{font-size:10.5px}
+  .fee-kpi b{font-size:13px}
+  .kidc{flex-basis:160px;min-height:124px;padding:12px 14px}
+  .kidc.all{flex-basis:104px}.kidc.add{flex-basis:96px}
+  .edu-card{margin-top:18px}
+  .edu-row{grid-template-columns:1fr 1fr;padding:10px 2px}
+  .edu-row .en{grid-column:1 / -1}
+  .edu-row .ev{text-align:left}
+  .edu-row .ev b{font-size:13px}
+  .edu-bars{gap:3px;height:110px}
+  .edu-bars span{font-size:10px}
+  table.cmp{min-width:960px}
+  .bill.fee{position:relative}
+  .bill.fee .bill-main{padding-right:78px}
+  .bill.fee .tx-actions{position:absolute;top:12px;right:12px}
+  .kids{gap:10px}
+}
