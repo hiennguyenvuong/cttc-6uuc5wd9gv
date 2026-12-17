@@ -565,3 +565,4 @@ table.cmp{min-width:1100px}
   .bill.fee .tx-actions{position:absolute;top:12px;right:12px}
   .kids{gap:10px}
 }
+@media (min-width:561px){.cmp th,.cmp td{padding:12px 10px}.cmp td:last-child{min-width:190px}}
