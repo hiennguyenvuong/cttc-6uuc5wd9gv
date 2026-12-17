@@ -112,7 +112,7 @@ function save() {
   catch (e) { toast('Không lưu được dữ liệu trên máy. Hãy Xuất file sao lưu ngay.'); }
 }
 
-const ui = { view: 'overview', month: monthOf(todayStr()), member: 'all', txType: 'all', wallet: 'all', search: '', fab: false };
+const ui = { view: 'overview', month: monthOf(todayStr()), member: 'all', txType: 'all', wallet: 'all', search: '', fab: false, cmpN: 6, bigP: 'm', bigN: 5 };
 
 /* ---------------- TRUY VẤN ---------------- */
 const book = () => S.settings.book;
@@ -500,6 +500,135 @@ function donut(cats, total) {
     off += len; return s;
   }).join('');
 }
+
+/* ---- Báo cáo so sánh các tháng ---- */
+const dmy = s => `${s.slice(8, 10)}/${s.slice(5, 7)}/${s.slice(0, 4)}`;
+const pct1 = v => (Math.round(v * 10) / 10).toString().replace('.', ',');
+function monthStats(m) {
+  const t = txMonth(m), outs = t.filter(x => x.type === 'out');
+  const tin = sum(t, 'in'), tout = sum(t, 'out');
+  const bc = {}; outs.forEach(x => bc[x.catId] = (bc[x.catId] || 0) + x.amount);
+  const top = Object.entries(bc).sort((a, b) => b[1] - a[1])[0] || null;
+  return { m, n: t.length, tin, tout, diff: tin - tout, rate: tin ? Math.round((tin - tout) / tin * 100) : null, top, bc };
+}
+function judgeMonth(r, lim) {
+  if (!r.n) return { c: 'none', t: 'Chưa có dữ liệu' };
+  const ch = r.ch;
+  const chTxt = ch == null ? '' : ch > 0 ? `Chi +${ch}% so với tháng trước` : ch < 0 ? `Chi giảm ${-ch}% so với tháng trước` : 'Chi bằng tháng trước';
+  const rateTxt = r.rate == null ? 'Chưa ghi khoản thu' : r.rate >= 0 ? `Tiết kiệm ${r.rate}% thu nhập` : `Chi vượt thu ${moneyTxt(r.tout - r.tin)}`;
+  const limTxt = !lim ? '' : r.tout > lim ? `Vượt hạn mức ${moneyTxt(r.tout - lim)}` : `Trong hạn mức (dư ${moneyTxt(lim - r.tout)})`;
+  if (r.partial) {
+    const fc = analytics(r.m).forecast;
+    if (lim && r.tout > lim) return { c: 'warn', t: 'Cẩn thận: đã vượt hạn mức', s: `Vượt ${moneyTxt(r.tout - lim)} • tháng chưa hết` };
+    if (lim && fc > lim) return { c: 'warn', t: 'Cẩn thận: dự báo vượt hạn mức', s: `Dự báo cả tháng ${moneyTxt(fc)}` };
+    return { c: 'info', t: 'Đang diễn ra', s: `Dự báo cả tháng ${moneyTxt(fc)}` };
+  }
+  if (ch != null && ch >= 30) return { c: 'warn', t: `Tăng mạnh: +${ch}% so với tháng trước`, s: limTxt || rateTxt };
+  if (lim && r.tout > lim) return { c: 'warn', t: `Cẩn thận: chi vượt hạn mức ${moneyTxt(r.tout - lim)}`, s: chTxt || rateTxt };
+  if (r.tin && r.tout > r.tin) return { c: 'warn', t: `Cẩn thận: chi nhiều hơn thu ${moneyTxt(r.tout - r.tin)}`, s: chTxt };
+  if (ch != null && ch >= 10) return { c: 'yellow', t: `Chú ý: chi tăng ${ch}%`, s: limTxt || rateTxt };
+  if (ch != null && ch <= -5) return { c: 'good', t: `Tốt: chi giảm ${-ch}%`, s: limTxt || rateTxt };
+  if (r.rate != null && r.rate >= 20) return { c: 'good', t: `Tốt: tiết kiệm ${r.rate}% thu nhập`, s: chTxt || limTxt };
+  if (!r.tout) return { c: 'info', t: 'Chưa ghi khoản chi', s: '' };
+  return { c: 'info', t: 'Ổn định', s: chTxt || rateTxt };
+}
+function cmpCard() {
+  const N = ui.cmpN, lim = limit(), cur = monthOf(todayStr());
+  const ms = [...Array(N + 1)].map((_, i) => shiftMonth(ui.month, i - N));
+  const st = ms.map(monthStats);
+  const rows = st.slice(1).map((r, i) => {
+    const p = st[i];
+    r.ch = r.n && p.tout ? Math.round((r.tout - p.tout) / p.tout * 100) : null;
+    r.partial = r.m === cur; r.future = r.m > cur;
+    r.j = judgeMonth(r, lim);
+    return r;
+  });
+  const has = rows.filter(r => r.n), D = '<span class="dash">—</span>';
+  const T = { tin: has.reduce((a, r) => a + r.tin, 0), tout: has.reduce((a, r) => a + r.tout, 0) };
+  T.diff = T.tin - T.tout; T.rate = T.tin ? Math.round(T.diff / T.tin * 100) : null;
+  const bcAll = {}; has.forEach(r => Object.entries(r.bc).forEach(([k, v]) => bcAll[k] = (bcAll[k] || 0) + v));
+  const topAll = Object.entries(bcAll).sort((a, b) => b[1] - a[1])[0];
+  const k = has.length || 1;
+  const nGood = has.filter(r => r.j.c === 'good').length, nWarn = has.filter(r => r.j.c === 'warn' || r.j.c === 'yellow').length;
+  const diffCell = v => `<span class="${v >= 0 ? 'green' : 'red'}">${money(v, v > 0 ? '+' : v < 0 ? '-' : '')}</span>`;
+  const rateCell = v => v == null ? D : `<span class="${v < 0 ? 'red' : v >= 20 ? 'green' : 'blue'}">${v}%</span>`;
+  const chCell = r => r.ch == null ? D : `<span class="chg ${r.ch > 0 ? 'up' : r.ch < 0 ? 'down' : ''}">${r.ch > 0 ? '▲' : r.ch < 0 ? '▼' : '■'} ${Math.abs(r.ch)}%${r.partial ? '<small>đến hôm nay</small>' : ''}</span>`;
+  const topCell = t => t ? `<span class="topcat"><span>${cat(t[0]).e}</span><span><b>${cat(t[0]).name}</b><small>${moneyTxt(t[1])}</small></span></span>` : D;
+  const body = rows.slice().reverse().map(r => `<tr class="${r.m === ui.month ? 'sel' : ''} ${r.n ? '' : 'nodata'}" data-a="cmp-go" data-v="${r.m}" role="button" tabindex="0" title="Xem ${monthLabel(r.m)}">
+      <th scope="row"><span class="ml">${monthLabel(r.m)}</span><span class="ms">T${+r.m.slice(5)}/${r.m.slice(2, 4)}</span>${r.partial ? '<small>đang diễn ra</small>' : ''}</th>
+      <td class="num">${r.n ? `<span class="green">${money(r.tin, r.tin ? '+' : '')}</span>` : D}</td>
+      <td class="num">${r.n ? `<span class="red">${money(r.tout, r.tout ? '-' : '')}</span>` : D}</td>
+      <td class="num">${r.n ? diffCell(r.diff) : D}</td>
+      <td class="num">${r.n ? rateCell(r.rate) : D}</td>
+      <td class="num">${chCell(r)}</td>
+      <td>${r.n ? topCell(r.top) : D}</td>
+      <td><span class="judge ${r.j.c}">${r.j.t}</span>${r.j.s ? `<small class="jsub">${r.j.s}</small>` : ''}</td></tr>`).join('');
+  return `<section class="card cmp-card">
+    <div class="card-h wrap"><div><div class="card-t">Báo cáo so sánh các tháng</div>
+      <div class="card-sub">Bấm vào một tháng để chuyển kỳ xem sang tháng đó${lim ? ` • Hạn mức ${moneyTxt(lim)}/tháng` : ''}</div></div>
+      <div class="seg sm" style="margin-left:auto">${[3, 6, 12].map(n => `<button class="${ui.cmpN === n ? 'on' : ''}" data-a="cmp-n" data-v="${n}">${n} tháng</button>`).join('')}</div></div>
+    ${has.length ? '' : `<div class="note">Chưa có ghi chép trong ${N} tháng này. Ghi vài khoản thu chi, hoặc nạp dữ liệu mẫu trong Cài đặt để xem thử bảng.</div>`}
+    <div class="tbl-wrap"><table class="cmp">
+      <thead><tr><th>Tháng</th><th class="num">Tổng thu</th><th class="num">Tổng chi</th><th class="num">Chênh lệch</th><th class="num">Tiết kiệm</th><th class="num">So tháng trước</th><th>Chi nhiều nhất</th><th>Đánh giá</th></tr></thead>
+      <tbody>${body}</tbody>
+      <tfoot>
+        <tr><th scope="row"><span class="ml">Tổng ${N} tháng</span><span class="ms">Tổng</span><small>${has.length} tháng có dữ liệu</small></th>
+          <td class="num">${has.length ? `<span class="green">${money(T.tin, T.tin ? '+' : '')}</span>` : D}</td>
+          <td class="num">${has.length ? `<span class="red">${money(T.tout, T.tout ? '-' : '')}</span>` : D}</td>
+          <td class="num">${has.length ? diffCell(T.diff) : D}</td>
+          <td class="num">${has.length ? rateCell(T.rate) : D}</td>
+          <td class="num">${D}</td>
+          <td>${has.length ? topCell(topAll) : D}</td>
+          <td>${has.length ? `<span class="judge info">${nGood} tháng tốt • ${nWarn} tháng cần chú ý</span>` : D}</td></tr>
+        <tr><th scope="row"><span class="ml">Trung bình / tháng</span><span class="ms">TB/tháng</span><small>tính trên tháng có dữ liệu</small></th>
+          <td class="num">${has.length ? money(T.tin / k) : D}</td>
+          <td class="num">${has.length ? money(T.tout / k) : D}</td>
+          <td class="num">${has.length ? diffCell(T.diff / k) : D}</td>
+          <td class="num">${D}</td><td class="num">${D}</td>
+          <td>${has.length && topAll ? `<span class="muted" style="font-size:13px">${cat(topAll[0]).name}: ${moneyTxt(topAll[1] / k)}/tháng</span>` : D}</td>
+          <td>${D}</td></tr>
+      </tfoot></table></div>
+    <div class="tbl-hint">Mẹo: trên điện thoại, vuốt ngang bảng để xem đủ cột.</div>
+  </section>`;
+}
+
+/* ---- Khoản chi lớn ---- */
+function bigCard() {
+  const ym = ui.month, y = ym.slice(0, 4);
+  const ms = ui.bigP === '3m' ? [shiftMonth(ym, -2), shiftMonth(ym, -1), ym] : ui.bigP === 'y' ? [...Array(12)].map((_, i) => `${y}-${pad(i + 1)}`) : [ym];
+  const label = ui.bigP === '3m' ? `T${+ms[0].slice(5)}/${ms[0].slice(0, 4)} – T${+ym.slice(5)}/${y}` : ui.bigP === 'y' ? `Năm ${y}` : monthLabel(ym);
+  const set = new Set(ms);
+  const outs = txB().filter(t => t.type === 'out' && set.has(monthOf(t.date)));
+  const total = outs.reduce((a, t) => a + t.amount, 0), n = outs.length, avg = n ? total / n : 0;
+  const enough = n >= 5;
+  const sorted = outs.slice().sort((a, b) => b.amount - a.amount || (b.date + (b.time || '')).localeCompare(a.date + (a.time || '')));
+  const list = ui.bigN ? sorted.slice(0, ui.bigN) : sorted;
+  const odd = t => enough && !t.fixed && t.amount >= 2 * avg;
+  const nOdd = enough ? outs.filter(odd).length : 0;
+  const many = members().length > 1;
+  const row = (t, i) => {
+    const c = cat(t.catId), w = wallet(t.walletId), m = member(t.memberId), p = total ? t.amount / total * 100 : 0;
+    return `<div class="big-row ${odd(t) ? 'odd' : ''}" data-a="edit-tx" data-id="${t.id}" role="button" tabindex="0" title="Bấm để xem, sửa khoản này">
+      <span class="big-rank">${i + 1}</span><span class="tx-ic">${c.e}</span>
+      <div class="big-main"><div class="big-t"><span class="nm">${esc(t.note || c.name)}</span>
+          ${odd(t) ? `<span class="tag red sm">Bất thường ×${pct1(t.amount / avg)}</span>` : ''}${t.fixed ? '<span class="tag blue sm">Cố định</span>' : ''}</div>
+        <div class="big-s"><span class="g">${dmy(t.date)} • ${c.name}</span><span class="g">${esc(w ? w.name : 'Ví đã xoá')}${m ? ` • ${many ? `<i class="mdot" style="background:${m.color}"></i>` : ''}${esc(m.name)}` : ''}</span></div>
+        <div class="big-bar"><i style="width:${clamp(p, 1, 100)}%;background:${c.color}"></i></div></div>
+      <div class="big-r"><b class="mono red">${money(t.amount, '-')}</b><small>${pct1(p)}% tổng chi</small></div></div>`;
+  };
+  return `<section class="card big-card">
+    <div class="card-h wrap"><div><div class="card-t">Khoản chi lớn</div>
+      <div class="card-sub">${label} • ${n} khoản chi • tổng ${moneyTxt(total)}${n ? ` • trung bình ${moneyTxt(avg)}/khoản` : ''}</div></div>
+      <div class="big-ctl"><div class="seg sm">${[['m', '1 tháng'], ['3m', '3 tháng'], ['y', 'Cả năm']].map(([v, l]) => `<button class="${ui.bigP === v ? 'on' : ''}" data-a="big-p" data-v="${v}">${l}</button>`).join('')}</div>
+        <div class="seg sm">${[[5, 'Top 5'], [10, 'Top 10'], [0, 'Tất cả']].map(([v, l]) => `<button class="${ui.bigN === v ? 'on' : ''}" data-a="big-n" data-v="${v}">${l}</button>`).join('')}</div></div></div>
+    ${!n ? `<div class="note">Chưa có khoản chi nào trong ${ui.bigP === 'y' ? label.toLowerCase() : 'kỳ này'}. Ghi vài khoản là app sẽ xếp hạng khoản chi lớn ở đây. Có thể thử chọn kỳ dài hơn (3 tháng, cả năm).</div>`
+      : !enough ? `<div class="note">Mới có ${n} khoản chi trong kỳ này, chưa đủ dữ liệu để chỉ ra khoản lớn bất thường. Ghi thêm vài khoản, hoặc chọn kỳ dài hơn (3 tháng, cả năm).</div>`
+      : `<div class="note ${nOdd ? 'warn' : 'good'}">${nOdd ? `Có <b>${nOdd}</b> khoản lớn bất thường: không phải khoản cố định và gấp từ 2 lần mức trung bình mỗi khoản (${moneyTxt(avg)}).` : `Không có khoản nào gấp từ 2 lần mức trung bình mỗi khoản (${moneyTxt(avg)}), trừ khoản cố định.`}</div>`}
+    <div class="big-list ${ui.bigN ? '' : 'all'}">${list.map(row).join('')}</div>
+    ${ui.bigN && n > list.length ? `<button class="btn-sm more" data-a="big-n" data-v="0">Xem tất cả ${n} khoản</button>` : ''}
+  </section>`;
+}
+
 function viewThongKe() {
   const ym = ui.month, A = analytics(ym), lim = limit();
   const months = [...Array(6)].map((_, i) => shiftMonth(ym, i - 5));
@@ -508,7 +637,6 @@ function viewThongKe() {
   const avg = flows.reduce((a, f) => a + f.o, 0) / 6;
   const rate = A.tin ? Math.round((A.tin - A.tout) / A.tin * 100) : 0;
   const ins = insights(A, ym);
-  const top5 = sortTx(A.mt.filter(t => t.type === 'out')).sort((a, b) => b.amount - a.amount).slice(0, 5);
   const wkOrder = [1, 2, 3, 4, 5, 6, 0], wmax = Math.max(1, ...A.wk), hi = A.wk.indexOf(Math.max(...A.wk));
   const fpct = lim ? A.forecast / lim * 100 : 0;
   return `<div class="page-h"><button class="back" data-a="go" data-v="overview" title="Về Tổng quan">${icon('back', '')}</button>
@@ -522,6 +650,9 @@ function viewThongKe() {
     <div class="card-h"><span class="ai-badge">✦</span><span class="card-t">Nhận xét tài chính (tự tính trên máy)</span><span class="link" style="font-weight:500;font-size:13.5px;cursor:default">Cập nhật theo kỳ này</span></div>
     <ul>${ins.map(i => `<li class="${i.c}"><span>${i.t}</span></li>`).join('')}</ul>
   </section>
+
+  ${cmpCard()}
+  ${bigCard()}
 
   <div class="an-grid1">
     <section class="card">
@@ -567,11 +698,9 @@ function viewThongKe() {
     </section>
 
     <section class="card">
-      <div class="card-h"><span class="card-t">Top 5 khoản chi lớn nhất</span></div>
-      ${top5.map(t => `<div class="top5"><div style="min-width:0"><div class="t">${esc(t.note || cat(t.catId).name)}</div>
-        <div class="s">${relDate(t)} • ${esc((wallet(t.walletId) || {}).name || '')}</div></div><b class="mono red" style="white-space:nowrap">${money(t.amount, '-')}</b></div>`).join('') || '<div class="empty">Chưa có khoản chi.</div>'}
-      <div class="box-row" style="margin-top:24px"><span style="font-weight:600;color:#e2e8f0">Nhịp chi theo Thứ (T2 – CN)</span>
-        ${Math.max(...A.wk) > 0 ? `<span style="color:#f472b6;font-weight:600">Cao nhất: ${WD[hi]}</span>` : ''}</div>
+      <div class="card-h"><span class="card-t">Nhịp chi theo thứ</span>
+        ${Math.max(...A.wk) > 0 ? `<span style="color:#f472b6;font-weight:600;margin-left:auto">Cao nhất: ${WD[hi]}</span>` : ''}</div>
+      <div class="card-sub">Tổng chi ${monthLabel(ym).toLowerCase()} theo ngày trong tuần (T2 – CN)</div>
       <div class="wk">${wkOrder.map(i => `<div class="d ${i === hi && A.wk[i] > 0 ? 'hi' : ''}" title="${WD[i]}: ${moneyTxt(A.wk[i])}"><i style="height:${A.wk[i] / wmax * 100}%"></i><span>${WD[i]}</span></div>`).join('')}</div>
     </section>
   </div>`;
@@ -723,7 +852,8 @@ function welcomeModal() {
 function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 function loadSample() {
   // bỏ ví/thành viên mặc định chưa dùng để mẫu gọn gàng
-  S.wallets = S.wallets.filter(w => w.sample || w.initial || S.tx.some(t => t.walletId === w.id));
+  // chỉ bỏ ví "Tiền mặt" / người "Mình" do app tự tạo, còn trống, chưa dùng. Không đụng dữ liệu bạn tự nhập.
+  S.wallets = S.wallets.filter(w => w.sample || w.initial || w.num || w.name !== 'Tiền mặt' || w.type !== 'cash' || S.tx.some(t => t.walletId === w.id) || S.reminders.some(r => r.walletId === w.id));
   S.members = S.members.filter(m => m.sample || m.name !== 'Mình' || S.tx.some(t => t.memberId === m.id));
   const R = rng(20261216), r = (a, b) => Math.round((a + R() * (b - a)) / 1000) * 1000, pick = a => a[Math.floor(R() * a.length)];
   const today = todayStr(), ymNow = monthOf(today);
@@ -756,8 +886,8 @@ function loadSample() {
     }
     for (let d = 1; d <= dim; d++) {
       const dt = D(d), f = cur ? 1.12 : 1;
-      if (R() < .75) tx(G, 'out', 'di-cho', r(80000, 420000), dt, me, pick([cash, momo, cash]), pick(['Đi chợ', 'Đi chợ sáng', 'Siêu thị', 'Rau, thịt, cá']));
-      if (R() < .3) tx(G, 'out', 'an-uong', r(40000, 320000), dt, pick([me, bo, con]), pick([cash, momo]), pick(['Ăn sáng', 'Cà phê', 'Ăn tối ngoài', 'Trà sữa']));
+      if (R() < .6) tx(G, 'out', 'di-cho', r(70000, 330000), dt, me, pick([cash, momo, cash]), pick(['Đi chợ', 'Đi chợ sáng', 'Siêu thị', 'Rau, thịt, cá']));
+      if (R() < .25) tx(G, 'out', 'an-uong', r(40000, 250000), dt, pick([me, bo, con]), pick([cash, momo]), pick(['Ăn sáng', 'Cà phê', 'Ăn tối ngoài', 'Trà sữa']));
       if (R() < .14) tx(G, 'out', 'di-lai', r(60000, 120000), dt, bo, cash, 'Đổ xăng');
       if (R() < .07 * f) tx(G, 'out', 'mua-sam', Math.round(r(200000, 1600000) * f / 1000) * 1000, dt, pick([me, con]), pick([tcb, momo]), pick(['Quần áo cho con', 'Đồ gia dụng', 'Mua online']));
       if (R() < .1) tx(G, 'out', 'con-cai', r(50000, 300000), dt, con, cash, pick(['Sữa, bỉm', 'Đồ chơi', 'Học thêm vẽ']));
@@ -771,6 +901,13 @@ function loadSample() {
     tx(C, 'in', 'kinh-doanh', 3000000, D(15), cme, tp, 'Làm thêm');
     tx(C, 'out', 'hoa-don', 120000, D(8), cme, tp, 'Cước điện thoại', { fixed: true });
     if (k === -1) tx(G, 'out', 'nha-o', 8000000, D(22), bo, vcb, 'Tiền tủ bếp', { projectId: p2.id });
+    // vài khoản chi lớn rải theo tháng để bảng so sánh có lên có xuống
+    if (k === -5) { tx(G, 'out', 'mua-sam', 9800000, D(9), bo, vcb, 'Mua tủ lạnh mới'); tx(G, 'out', 'hieu-hi', 2000000, D(16), me, cash, 'Mừng cưới em họ'); }
+    if (k === -4) { tx(G, 'out', 'di-lai', 2400000, D(7), bo, cash, 'Sửa xe máy, thay lốp'); tx(G, 'out', 'suc-khoe', 1800000, D(19), me, tcb, 'Khám răng cho con'); tx(G, 'in', 'kinh-doanh', 4000000, D(26), me, tcb, 'Bán hàng online'); }
+    if (k === -3) { tx(G, 'out', 'giai-tri', 5500000, D(14), bo, vcb, 'Du lịch Vũng Tàu cuối tuần'); tx(G, 'out', 'hoc-tap', 3500000, D(3), me, vcb, 'Mua sách vở, đồng phục năm học mới'); }
+    if (k === -2) { tx(G, 'out', 'suc-khoe', 1200000, D(11), me, cash, 'Mua bảo hiểm sức khoẻ cho con'); tx(G, 'in', 'duoc-cho', 2000000, D(20), me, cash, 'Ông bà cho cháu'); }
+    if (k === -1) { tx(G, 'out', 'mua-sam', 8500000, D(12), bo, tcb, 'Mua laptop cho con học'); tx(G, 'out', 'hieu-hi', 3000000, D(27), bo, vcb, 'Biếu ông bà dịp giỗ'); }
+    if (cur) { tx(G, 'out', 'suc-khoe', 2200000, D(Math.max(1, +today.slice(8, 10) - 8)), me, vcb, 'Khám tổng quát cho Mẹ'); tx(G, 'out', 'mua-sam', 3600000, D(Math.max(1, +today.slice(8, 10) - 4)), me, tcb, 'Áo khoác mùa đông cả nhà'); }
     if (cur) {
       tx(G, 'out', 'giai-tri', 2000000, addDays(today, -3), me, vcb, 'Đặt cọc homestay', { projectId: p1.id });
       tx(G, 'out', 'di-lai', 1600000, addDays(today, -1), bo, vcb, 'Vé xe khách về quê', { projectId: p1.id });
@@ -789,7 +926,9 @@ function loadSample() {
   rem(C, 'Cước điện thoại', 120000, 'hoa-don', nextM(8), 'monthly', tp);
   // số dư ban đầu của ví mẫu: đủ để không ví nào âm
   S.wallets.filter(w => w.sample).forEach(w => { const b = walletBal(w); if (b < 500000) w.initial += Math.round((500000 - b) / 1000) * 1000 + r(1000000, 5000000); });
-  S.limits[G] = 32000000; S.limits[C] = 4000000;
+  // hạn mức: chỉ đặt khi bạn chưa đặt, không ghi đè hạn mức bạn đã chọn
+  if (!S.limits[G]) S.limits[G] = 32000000;
+  if (!S.limits[C]) S.limits[C] = 4000000;
   S.settings.asked = true; S.settings.book = G;
   ensure(); save();
 }
@@ -909,7 +1048,7 @@ const A = {
   export: exportJSON,
   'export-csv': exportCSV,
   import: () => $('#importFile').click(),
-  'sample-load': () => { loadSample(); closeModal(); ui.member = 'all'; render(); toast('Đã nạp dữ liệu mẫu. Xoá trong Cài đặt khi không cần.'); },
+  'sample-load': () => { if (['tx', 'wallets', 'members', 'reminders', 'projects'].some(k => S[k].some(x => x.sample))) { toast('Dữ liệu mẫu đã có sẵn. Xoá đi trước nếu muốn nạp lại.'); return; } loadSample(); closeModal(); ui.member = 'all'; render(); toast('Đã nạp dữ liệu mẫu. Xoá trong Cài đặt khi không cần.'); },
   'sample-del': () => { if (!confirm('Xoá hết dữ liệu mẫu? Những gì bạn tự ghi vẫn giữ nguyên.')) return; deleteSample(); closeModal(); render(); toast('Đã xoá dữ liệu mẫu.'); },
   'start-empty': () => { S.settings.asked = true; save(); closeModal(); render(); toast('Bấm nút tròn giữa thanh dưới để thêm khoản đầu tiên.'); },
   wipe: () => {
@@ -917,6 +1056,10 @@ const A = {
     if (!confirm('Chắc chắn xoá hết? Không lấy lại được.')) return;
     S = defaultData(); S.settings.asked = true; ensure(); save(); ui.member = 'all'; ui.wallet = 'all'; closeModal(); render(); toast('Đã xoá toàn bộ dữ liệu.');
   },
+  'cmp-go': el => { ui.month = el.dataset.v; render(); const c = $('.cmp-card'); if (c) c.scrollIntoView({ block: 'start' }); toast(`Đang xem ${monthLabel(ui.month)}.`); },
+  'cmp-n': el => { ui.cmpN = +el.dataset.v; render(); },
+  'big-p': el => { ui.bigP = el.dataset.v; render(); },
+  'big-n': el => { ui.bigN = +el.dataset.v; render(); },
   insight: () => { const c = $('#aiCard'); if (!c) return; c.scrollIntoView({ behavior: 'smooth', block: 'start' }); c.classList.remove('flash'); void c.offsetWidth; c.classList.add('flash'); },
 };
 function openFab() { ui.fab = true; $('#fabmenu').hidden = false; $('.bn-orb').classList.add('open'); }
@@ -930,7 +1073,7 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') { closeModal(); closeFab(); }
-  if (e.key === 'Enter' && e.target.matches('.txrow[data-a]')) e.target.click();
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[role="button"][data-a]')) { e.preventDefault(); e.target.click(); }
 });
 document.addEventListener('change', e => {
   const t = e.target;

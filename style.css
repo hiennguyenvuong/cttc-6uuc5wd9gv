@@ -393,3 +393,98 @@ select.field option{background:#121a33}
   .member-bar{gap:6px}
   .chip-label{display:none}
 }
+
+/* ---------- BÁO CÁO SO SÁNH CÁC THÁNG ---------- */
+.cmp-card,.big-card{margin-top:26px}
+.card-h.wrap{flex-wrap:wrap;align-items:flex-start}
+.seg.sm{padding:3px}
+.seg.sm button{height:32px;padding:0 13px;font-size:13.5px}
+.note{border-radius:16px;padding:12px 16px;margin-bottom:14px;font-size:14px;color:#d9e0ee;background:rgba(59,130,246,.1);border:1px solid rgba(96,165,250,.25)}
+.note.warn{background:rgba(244,63,94,.1);border-color:rgba(251,113,133,.3)}
+.note.good{background:rgba(16,185,129,.1);border-color:rgba(52,211,153,.3)}
+.tbl-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:20px;border:1px solid rgba(255,255,255,.07);background:rgba(255,255,255,.025)}
+table.cmp{width:100%;border-collapse:separate;border-spacing:0;min-width:1000px;font-size:14px}
+.cmp td:last-child{white-space:normal;min-width:210px;max-width:260px}
+.cmp .ms{display:none}
+.cmp th,.cmp td{padding:12px 14px;text-align:left;border-bottom:1px solid rgba(255,255,255,.06);vertical-align:middle;white-space:nowrap}
+.cmp thead th{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#aab3cc;background:rgba(20,26,48,.9)}
+.cmp .num{text-align:right;font-family:var(--mono);font-weight:700}
+.cmp thead .num{font-family:var(--sans)}
+.cmp th small,.cmp .chg small{display:block;font-size:11.5px;font-weight:500;color:var(--dim);font-family:var(--sans);letter-spacing:0;text-transform:none}
+.cmp th[scope=row]{font-weight:700;color:#fff;position:sticky;left:0;z-index:1;background:#141b33;min-width:118px}
+.cmp thead th:first-child{position:sticky;left:0;z-index:2;background:#141b33}
+.cmp tbody tr{cursor:pointer;transition:background .15s}
+.cmp tbody tr:hover td,.cmp tbody tr:hover th{background:rgba(59,130,246,.1)}
+.cmp tbody tr:hover th[scope=row]{background:#18254a}
+.cmp tbody tr.sel td{background:rgba(59,130,246,.14)}
+.cmp tbody tr.sel th[scope=row]{background:#1a2a55;box-shadow:inset 3px 0 0 var(--blue2)}
+.cmp tbody tr:focus-visible{outline:2px solid var(--blue2);outline-offset:-2px}
+.cmp tbody tr.nodata td,.cmp tbody tr.nodata th{color:var(--dim)}
+.cmp tfoot th,.cmp tfoot td{background:rgba(255,255,255,.04);border-bottom:0;border-top:1px solid rgba(255,255,255,.1)}
+.cmp tfoot th[scope=row]{background:#18203b}
+.cmp .dash{color:var(--dim);font-weight:500}
+.chg{display:inline-block}
+.chg.up{color:var(--pink)}
+.chg.down{color:var(--green)}
+.topcat{display:inline-flex;align-items:center;gap:8px}
+.topcat>span:first-child{font-size:18px}
+.topcat b{display:block;font-weight:600;font-size:13.5px}
+.topcat small{display:block;color:var(--muted);font-family:var(--mono);font-size:12px}
+.judge{display:inline-block;white-space:normal;line-height:1.35;padding:4px 11px;border-radius:999px;font-size:12.5px;font-weight:700;border:1px solid}
+.judge.good{background:rgba(16,185,129,.14);border-color:rgba(52,211,153,.4);color:#6ee7b7}
+.judge.warn{background:rgba(244,63,94,.16);border-color:rgba(251,113,133,.4);color:#fda4af}
+.judge.yellow{background:rgba(250,204,21,.12);border-color:rgba(250,204,21,.35);color:#fde68a}
+.judge.info{background:rgba(59,130,246,.14);border-color:rgba(96,165,250,.35);color:#bfdbfe}
+.judge.none{background:transparent;border-color:rgba(255,255,255,.1);color:var(--dim);font-weight:600}
+.tbl-hint{display:none;font-size:12.5px;color:var(--dim);margin-top:8px}
+
+/* ---------- KHOẢN CHI LỚN ---------- */
+.big-ctl{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+.big-list.all{max-height:620px;overflow-y:auto;padding-right:4px}
+.big-row{display:flex;align-items:center;gap:14px;padding:12px 16px;border-radius:18px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07);cursor:pointer}
+.big-row + .big-row{margin-top:8px}
+.big-row:hover{border-color:rgba(96,165,250,.4)}
+.big-row:focus-visible{outline:2px solid var(--blue2)}
+.big-row.odd{border-color:rgba(251,113,133,.35);background:linear-gradient(90deg,rgba(244,63,94,.08),rgba(255,255,255,.03))}
+.big-row .tx-ic{width:44px;height:44px;font-size:21px;border-radius:14px}
+.big-rank{width:26px;flex:none;text-align:center;font-family:var(--mono);font-weight:700;color:var(--dim)}
+.big-main{flex:1;min-width:0}
+.big-t{display:flex;align-items:center;gap:8px;min-width:0}
+.big-t .nm{font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.tag.sm{padding:2px 8px;font-size:11.5px;white-space:nowrap;flex:none}
+.big-s{display:flex;flex-wrap:wrap;gap:2px 0;color:var(--muted);font-size:13px;margin-top:3px}
+.big-s .g{display:inline-flex;align-items:center;gap:5px}
+.big-s .g + .g::before{content:"•";margin:0 2px;color:var(--muted)}
+.big-s .mdot{width:8px;height:8px;border-radius:50%;display:inline-block}
+.big-bar{height:5px;border-radius:3px;background:rgba(255,255,255,.07);margin-top:8px;overflow:hidden;max-width:420px}
+.big-bar i{display:block;height:100%;border-radius:3px}
+.big-r{text-align:right;flex:none}
+.big-r b{font-size:16px;white-space:nowrap}
+.big-r small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px;white-space:nowrap}
+.btn-sm.more{margin-top:12px}
+@media (max-width:560px){
+  .cmp-card,.big-card{margin-top:18px}
+  .card-h.wrap .seg.sm,.big-ctl{margin-left:0}
+  .big-ctl{width:100%}
+  .seg.sm button{padding:0 10px;font-size:13px;height:30px}
+  table.cmp{font-size:13px;min-width:860px}
+  .cmp th,.cmp td{padding:10px 10px}
+  .cmp th[scope=row]{min-width:0;padding-left:12px}
+  .cmp .ml{display:none}
+  .cmp .ms{display:inline}
+  .cmp tfoot th small{display:none}
+  .cmp td:last-child{min-width:190px}
+  .tbl-hint{display:block}
+  .big-row{padding:10px 10px;gap:9px;align-items:flex-start}
+  .big-row .tx-ic{width:36px;height:36px;font-size:17px;border-radius:11px}
+  .big-t{flex-wrap:wrap;gap:4px 6px}
+  .big-t .nm{font-size:14px;white-space:normal}
+  .big-s{font-size:12px}
+  .big-s{display:block}
+  .big-s .g{display:flex}
+  .big-s .g + .g::before{display:none}
+  .big-rank{display:none}
+  .big-r b{font-size:14px}
+  .big-r small{font-size:11.5px}
+}
+.jsub{display:block;font-size:12px;color:var(--muted);margin:4px 0 0 4px}
